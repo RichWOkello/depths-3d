@@ -1,4 +1,4 @@
-"""Rebuild Depths 3D v6.0.0 from editable sources."""
+"""Rebuild Depths 3D v6.1.0 from editable sources."""
 from pathlib import Path
 import runpy
 import os

@@ -147,6 +147,7 @@ function createGeometry(plan,res){const b=newBuilder();addSculpt(plan,b,res);
  g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));
  g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(idx,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
  g.setIndex(b.idx);g.computeVertexNormals();g.computeBoundingSphere();
+ if(typeof optimizeCreatureIndices==="function") optimizeCreatureIndices(g);
  return g;
 }
 function geometries(type){if(GEOMETRY.has(type))return GEOMETRY.get(type);const plan=SPEC[type];
@@ -482,7 +483,7 @@ function addWing(type,bones,parts,sign){
  geo.setIndex(idx);geo.computeVertexNormals();
  wing.updateMatrixWorld(true);
  const skeleton=new THREE.Skeleton([rootBone,elbow,wrist,...fingers]);skeleton.calculateInverses();
- const sheet=new THREE.SkinnedMesh(geo,wingMaterial());sheet.bind(skeleton);sheet.castShadow=true;sheet.receiveShadow=true;
+ const sheet=new THREE.SkinnedMesh(geo,wingMaterial());sheet.material.skinning=true;sheet.bind(skeleton);sheet.castShadow=true;sheet.receiveShadow=true;
  sheet.frustumCulled=false;wing.add(sheet);
  for(const e of tips)path(wing,[[0,0,.015],[e[0]*.42,e[1]*.58,.04],[e[0]*.82,e[1]*.87,e[2]*.8],e],.020,finger);
  parts.wings.push({grp:wing,side:sign,elbow,wrist,fingers,membrane:sheet});
@@ -725,6 +726,7 @@ function addDistinct(type,bones,parts){const b=bones,plan=SPEC[type],bone=std('b
 }
 function build(type,bodyMat){if(!SPEC[type])throw Error('Unknown bestiary type: '+type);const plan=SPEC[type],group=new THREE.Group(),s=createSkeleton(plan,group),entry=geometries(type);
  const base=raster(type),material=bodyMat||base.clone();
+ material.skinning=true;
  if(bodyMat){material.map=base.map;material.bumpMap=base.bumpMap;material.bumpScale=base.bumpScale;
   material.roughnessMap=base.roughnessMap;material.roughness=1;material.metalness=0;
   material.color.set(0xffffff);material.needsUpdate=true;}

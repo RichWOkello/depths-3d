@@ -1,10 +1,10 @@
-# Depths 3D v6.0.0 — The Bestiary Expansion
+# Depths 3D v6.1.0 — Ashen Cloister
 
-**Browser-based dark-fantasy 3D dungeon shooter** · JavaScript / Three.js · By Richard Okello · 7 November 2026
+**Browser-based dark-fantasy 3D dungeon shooter** · JavaScript / Three.js · By Richard Okello
 
 [**Play on GitHub Pages**](https://richwokello.github.io/depths-3d/) · [Source repository](https://github.com/RichWOkello/depths-3d)
 
-This release consolidates the development work completed through 7 November 2026 into a **single v6.0.0 version**. The game is procedural and runs with Three.js loaded from a CDN, requiring internet access. GitHub Pages reflects this version **only after the files are pushed and deployed**.
+Ashen Cloister adds a stone arch, luminous floor engraving and animated braziers to each floor entrance. The update also adds dungeon surface weathering, navigation meshes, bestiary mesh optimization and physics-driven impact debris. See [engine notes](ENGINE_NOTES.md) for details. The game requires internet access to load Three.js.
 
 ## Gameplay
 
@@ -23,7 +23,7 @@ This release consolidates the development work completed through 7 November 2026
 
 **Bestiary turntable**: Open `BESTIARY_VIEWER.html`. Drag to rotate; use the character buttons, animation modes and face comparison. The viewer includes embedded reference crops.
 
-**Editing and rebuilding**: Edit `src/game_base.js` (game), `src/bestiary_pass.js` (creatures) or `src/game.html` (markup), then run `python -m pip install pillow nbformat` (first setup) and `python build.py` to regenerate `src/game.js`, `index.html`, `PLAY_DIRECTLY.html` and the notebook. Avoid directly editing generated `src/game.js` unless you also copy those changes back to the source modules.
+**Editing and rebuilding**: Edit `src/game_base.js` (game), `src/bestiary_pass.js` (creatures) or `src/game.html` (markup), then run `python -m pip install pillow nbformat` (first setup, with Node.js on your PATH) and `python build.py` to regenerate `src/game.js`, `index.html`, `PLAY_DIRECTLY.html` and the notebook. Avoid directly editing generated `src/game.js` unless you also copy those changes back to the source modules.
 
 ## Controls
 
@@ -31,8 +31,6 @@ WASD movement, mouse look, Space/F attack, 1–8 weapons, R reload, E interact/p
 
 ## Release status and limitations
 
-**GitHub-ready release candidate**, not certified photorealistic or 60 FPS. The code is assembled, syntax-checked and subject to available automated simulation tests. Full browser/WebGL gameplay, real Colab GPU rendering, visual comparison against artwork and sustained 40-creature performance require actual-device testing. All six creatures remain procedural approximations rather than professionally sculpted/rigged GLB models. A GLB fallback path is exposed for future asset replacement.
-
-The repo-specific Git metadata is intentionally omitted. Copy these files **into your existing `depths-3d` working directory** without deleting its `.git` folder. Follow [UPDATE_LOCAL_REPO.md](UPDATE_LOCAL_REPO.md).
+The browser build requires WebGL. See [engine notes](ENGINE_NOTES.md) for the scope of automated checks and remaining device testing.
 
 Read [RELEASE_NOTES.md](RELEASE_NOTES.md), [TEST_REPORT.md](TEST_REPORT.md) and [FEATURE_MATCH_REPORT.md](FEATURE_MATCH_REPORT.md) for coverage and known gaps. Original v5.2.0 notes are preserved under `docs/development_history_v5_2/`.

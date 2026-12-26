@@ -4,14 +4,45 @@ import base64,io,json,html,zipfile,hashlib,subprocess,os
 ROOT=Path(__file__).resolve().parent
 addon=(ROOT/'src/bestiary_pass.js').read_text()
 base=(ROOT/'src/game_base.js').read_text()
+# Inline pinned modules so direct-file and notebook builds need no new requests.
+def vendor(name,license_file):
+    path=ROOT/'src/vendor'
+    return '/*\n'+(path/license_file).read_text()+'\n*/\n'+(path/name).read_text()+'\n'
+noise=vendor('FastNoiseLite.js','FastNoiseLite.LICENSE').replace('export var ','var ').replace('export default class ','class ').split('//# sourceMappingURL=')[0]
+mesh=vendor('meshopt_encoder.js','meshoptimizer.LICENSE').replace('export { MeshoptEncoder };','')
+mesh+='if(MeshoptEncoder.supported) MeshoptEncoder.ready.catch(()=>{});\n'
+addon=addon.replace("const THREE=root.THREE;",mesh+(ROOT/'src/mesh_cache.js').read_text()+"\nconst THREE=root.THREE;",1)
+base=base.replace('function start(){',noise+(ROOT/'src/dungeon_materials.js').read_text()+'\nfunction start(){',1)
+base=base.replace('// ---------- level building ----------',(ROOT/'src/threshold.js').read_text()+'\n// ---------- level building ----------')
 assert base.count('function start(){')==1
 GAME=base.replace('function start(){','function start(){\n'+addon+'\n',1)
 (ROOT/'src/game.js').write_text(GAME)
 fragment=(ROOT/'src/game.html').read_text()
 style='''<style>html,body{margin:0;padding:0;min-height:100%;background:#09080c;color:#ddd;font-family:system-ui,sans-serif}body{display:flex;justify-content:center;align-items:center;min-height:100vh}#dd3d-root{box-shadow:0 0 40px #07070a;width:min(100vw,800px)!important;max-height:min(100vh,700px)}*{box-sizing:border-box}</style>'''
-prefix='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEPTHS 3D v6.0.0 — The Bestiary Expansion</title>'+style+'</head><body>'
+prefix='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEPTHS 3D v6.1.0 — Ashen Cloister</title>'+style+'</head><body>'
 (ROOT/'index.html').write_text(prefix+fragment+'<script src="src/game.js"></script></body></html>')
-GAME_HTML=prefix+fragment+'<script>\n'+GAME+'\n</script></body></html>'
+# Standalone pages use blob URLs for the same modules as the hosted build.
+def inline_engines():
+    modules={}
+    for name in ['vendor/recast-wasm','vendor/recast-core','vendor/recast-generators','vendor/jolt','navigation','debris']:
+        modules[name]=(ROOT/'src'/(name+'.mjs')).read_text()
+    notices='\n'.join((ROOT/'src/vendor'/n).read_text() for n in ['Jolt.LICENSE','RecastJS.LICENSE'])
+    return '/*'+notices+'*/\n'+"""const moduleBase='embedded';
+const engineURLs={};
+if(typeof WebAssembly!=='undefined' && typeof URL.createObjectURL==='function'){
+  for(const [name,source] of Object.entries("""+json.dumps(modules).replace('</','<\\/')+""")){
+    const code=source.replace(/'\\.\\/([a-z/-]+)\\.mjs'/g,(_,key)=>{
+      const path=(name.startsWith('vendor/')?'vendor/':'')+key;
+      return JSON.stringify(engineURLs[path]);
+    });
+    engineURLs[name]=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+  }
+}
+"""
+standalone=GAME.replace('const moduleBase=document.currentScript?.src;',inline_engines())
+for name in ['navigation','debris']:
+    standalone=standalone.replace("new URL('./"+name+".mjs',moduleBase).href","engineURLs."+name)
+GAME_HTML=prefix+fragment+'<script>\n'+standalone+'\n</script></body></html>'
 (ROOT/'PLAY_DIRECTLY.html').write_text(GAME_HTML)
 subprocess.run(['node','--check',str(ROOT/'src/game.js')],check=True)
 # self-contained viewer thumbnails and approximation masks
@@ -24,7 +55,7 @@ for typ in ['brute','crawler','imp','wraith','necromancer','gargoyle']:
 # extra JS data mapping only, reference imagery is for the viewer, not inserted in the game
 image_map=json.dumps(IMAGES,separators=(',',':'))
 viewer_head='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Depths 3D — Bestiary Viewer</title><style>
-*{box-sizing:border-box}body{margin:0;background:#09090f;color:#e9e4dc;font:14px system-ui,Segoe UI,sans-serif}header{padding:12px 18px;background:#18151e;border-bottom:1px solid #493d4b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}h1{font:600 20px Georgia,serif;margin:0}small{color:#aca4b2}main{max-width:1250px;margin:12px auto;padding:0 12px}.switch,.actions,.tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}button{border:1px solid #625064;background:#251c2c;color:#eee;border-radius:6px;padding:9px 12px;cursor:pointer;font:inherit}button.active,button:hover{border-color:#e7ae81;background:#53364c}.screens{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{position:relative;background:linear-gradient(#1c1820,#0c0b11);border:1px solid #554750;border-radius:8px;min-width:0;overflow:hidden}.panel h2{font-size:14px;margin:0;padding:9px 12px;border-bottom:1px solid #4a3948}#reference{transition:transform .3s ease;width:100%;height:470px;object-fit:contain;object-position:center;background:#0c0b0e}#stage{width:100%;height:470px;position:relative;touch-action:none;background:radial-gradient(ellipse at 40% 40%,#302a32,#09090d)}#stage canvas{display:block;width:100%;height:100%}#over{position:absolute;inset:0;object-fit:contain;width:100%;height:100%;opacity:0;pointer-events:none;filter:grayscale(1) contrast(7) brightness(2);mix-blend-mode:screen}label{display:flex;align-items:center;gap:8px}input{accent-color:#cc8ca4}#status{padding:12px;background:#18141a;border-radius:6px;margin-top:9px;line-height:1.6}#error{color:#ffb3a3}footer{margin:10px auto;max-width:1000px;color:#aa9da9;font-size:12px} @media(max-width:760px){.screens{grid-template-columns:1fr}#stage,#reference{height:320px}}</style></head><body><header><div><h1>DEPTHS 3D v6.0.0 — BESTIARY EXPANSION</h1><small>Original photo references and actual procedural Three.js creatures · v6.0.0</small></div><span id="error">Loading Three.js...</span></header><main><div class="switch" id="species"></div><div class="screens"><section class="panel"><h2>Reference photograph / concept crop</h2><img id="reference" alt="Reference crop"></section><section class="panel"><h2>Interactive procedural 3D model · drag to turn · scroll to zoom</h2><div id="stage"><img id="over" alt="Approximate silhouette alignment"></div></section></div><div class="actions" id="actions"></div><div class="tools"><label><input id="spin" type="checkbox" checked>Auto-turntable</label><label><input id="overlay" type="checkbox">Reference silhouette overlay (approximate)</label><label>Overlay opacity <input id="opacity" type="range" min="0" max="65" value="23"></label><button id="sound">Play synthesized monster voice</button><button id="reset">Reset view</button><button id="faceview">Compare faces up close</button><label>Load GLB replacement <input id="glb" type="file" accept=".glb"></label></div><div id="status"></div></main><footer>Reference artwork is provided only for visual comparison. The shader-based procedural model is an approximation, not a copy or a photogrammetry reconstruction; no GLB models are included. Browser must support WebGL and reach one of the Three.js CDNs.</footer>
+*{box-sizing:border-box}body{margin:0;background:#09090f;color:#e9e4dc;font:14px system-ui,Segoe UI,sans-serif}header{padding:12px 18px;background:#18151e;border-bottom:1px solid #493d4b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}h1{font:600 20px Georgia,serif;margin:0}small{color:#aca4b2}main{max-width:1250px;margin:12px auto;padding:0 12px}.switch,.actions,.tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}button{border:1px solid #625064;background:#251c2c;color:#eee;border-radius:6px;padding:9px 12px;cursor:pointer;font:inherit}button.active,button:hover{border-color:#e7ae81;background:#53364c}.screens{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{position:relative;background:linear-gradient(#1c1820,#0c0b11);border:1px solid #554750;border-radius:8px;min-width:0;overflow:hidden}.panel h2{font-size:14px;margin:0;padding:9px 12px;border-bottom:1px solid #4a3948}#reference{transition:transform .3s ease;width:100%;height:470px;object-fit:contain;object-position:center;background:#0c0b0e}#stage{width:100%;height:470px;position:relative;touch-action:none;background:radial-gradient(ellipse at 40% 40%,#302a32,#09090d)}#stage canvas{display:block;width:100%;height:100%}#over{position:absolute;inset:0;object-fit:contain;width:100%;height:100%;opacity:0;pointer-events:none;filter:grayscale(1) contrast(7) brightness(2);mix-blend-mode:screen}label{display:flex;align-items:center;gap:8px}input{accent-color:#cc8ca4}#status{padding:12px;background:#18141a;border-radius:6px;margin-top:9px;line-height:1.6}#error{color:#ffb3a3}footer{margin:10px auto;max-width:1000px;color:#aa9da9;font-size:12px} @media(max-width:760px){.screens{grid-template-columns:1fr}#stage,#reference{height:320px}}</style></head><body><header><div><h1>DEPTHS 3D v6.1.0 — BESTIARY VIEWER</h1><small>Original photo references and actual procedural Three.js creatures · v6.1.0</small></div><span id="error">Loading Three.js...</span></header><main><div class="switch" id="species"></div><div class="screens"><section class="panel"><h2>Reference photograph / concept crop</h2><img id="reference" alt="Reference crop"></section><section class="panel"><h2>Interactive procedural 3D model · drag to turn · scroll to zoom</h2><div id="stage"><img id="over" alt="Approximate silhouette alignment"></div></section></div><div class="actions" id="actions"></div><div class="tools"><label><input id="spin" type="checkbox" checked>Auto-turntable</label><label><input id="overlay" type="checkbox">Reference silhouette overlay (approximate)</label><label>Overlay opacity <input id="opacity" type="range" min="0" max="65" value="23"></label><button id="sound">Play synthesized monster voice</button><button id="reset">Reset view</button><button id="faceview">Compare faces up close</button><label>Load GLB replacement <input id="glb" type="file" accept=".glb"></label></div><div id="status"></div></main><footer>Reference artwork is provided only for visual comparison. The shader-based procedural model is an approximation, not a copy or a photogrammetry reconstruction; no GLB models are included. Browser must support WebGL and reach one of the Three.js CDNs.</footer>
 <script>
 const REF_DATA=__REF_DATA__;
 const MODEL_LABELS={brute:'Flesh Brute',crawler:'Crypt Crawler',imp:'Flesh Imp',wraith:'Gaunt Hooded Wraith',necromancer:'Necromancer',gargoyle:'Winged Gargoyle'};
@@ -127,7 +158,7 @@ for typ,vals in features.items():
 # Notebook: ONE game code cell contains full plain HTML and builds a transient HTTP server; second optional code cell only opens viewer
 import nbformat
 nb=nbformat.v4.new_notebook()
-nb.cells.append(nbformat.v4.new_markdown_cell('# DEPTHS 3D v6.0.0 — The Bestiary Expansion\n\nThe game is loaded by **one primary code cell** below; after running it the game appears in a Colab iframe. An optional second cell shows the six-creature comparison gallery. These monsters are procedural visual approximations, not photogrammetry copies.'))
+nb.cells.append(nbformat.v4.new_markdown_cell('# DEPTHS 3D v6.1.0 — Ashen Cloister\n\nThe game is loaded by **one primary code cell** below; after running it the game appears in a Colab iframe. An optional second cell shows the six-creature comparison gallery. These monsters are procedural visual approximations, not photogrammetry copies.'))
 nb.cells.append(nbformat.v4.new_markdown_cell('\n'.join(lines)))
 nb.cells.append(nbformat.v4.new_markdown_cell('## Technique plan\n\nThe existing game has been preserved, including its controls, eight weapons, dungeons, bosses, save and Soul Forge. The bestiary extension builds cached signed-distance surfaces for body masses; articulated skinned lofts for limbs; 17 named body bones; 4 bone influences per vertex; low-, medium- and high-detail meshes; procedural skin textures; attached eyes, claws, teeth, cloth, staff, and bat wings. Animations read gameplay states. The game uses **Three.js r128 via a CDN with two CDN fallbacks**, so running it requires internet and browser WebGL. No external model/image/audio file is required to play.'))
 server='''from IPython.display import display, HTML
@@ -158,7 +189,7 @@ if old_server is not None:
 _depths_bestiary_server = ThreadingHTTPServer(('0.0.0.0', 0), DepthsHandler)
 _depths_bestiary_thread = Thread(target=_depths_bestiary_server.serve_forever, daemon=True)
 _depths_bestiary_thread.start()
-print('Depths 3D v6.0.0 Bestiary Pass loaded on port', _depths_bestiary_server.server_port)
+print('Depths 3D v6.1.0 Ashen Cloister loaded on port', _depths_bestiary_server.server_port)
 output.serve_kernel_port_as_iframe(_depths_bestiary_server.server_port, width='100%', height=700)
 '''
 assert '"""' not in GAME_HTML and '"""' not in viewer
@@ -173,5 +204,5 @@ nb.metadata={'kernelspec':{'display_name':'Python 3','language':'python','name':
 nbformat.validate(nb)
 nbformat.write(nb,str(ROOT/'depths_3d.ipynb'))
 (ROOT/'colab_one_cell.py').write_text(server)
-(ROOT/'BESTIARY_CROPS.json').write_text(json.dumps({k:str((ROOT/'refs'/f'{k}.png').relative_to(ROOT)) for k in SPEC},indent=2))
+(ROOT/'BESTIARY_CROPS.json').write_text(json.dumps({k:(ROOT/'refs'/f'{k}.png').relative_to(ROOT).as_posix() for k in SPEC},indent=2))
 print('Built:',len(GAME),'game JS chars;',len(GAME_HTML),'game HTML chars;',len(viewer),'viewer HTML chars;', (ROOT/'depths_3d.ipynb').stat().st_size,'notebook bytes')

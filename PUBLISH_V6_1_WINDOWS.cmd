@@ -13,9 +13,9 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-git tag -l v6.0.0 | findstr /x v6.0.0 >nul
+git tag -l v6.1.0 | findstr /x v6.1.0 >nul
 if not errorlevel 1 (
-  echo ERROR: Tag v6.0.0 already exists. Inspect it before proceeding.
+  echo ERROR: Tag v6.1.0 already exists. Inspect it before proceeding.
   pause
   exit /b 1
 )
@@ -25,11 +25,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo This will commit and push to origin main and create tag v6.0.0.
+echo This will commit and push to origin main and create tag v6.1.0.
 choice /m "Continue"
 if errorlevel 2 exit /b 0
 git add -A
-git commit -m "Release Depths 3D v6.0.0 - The Bestiary Expansion"
+git commit -m "Release Depths 3D v6.1.0 - Ashen Cloister"
 if errorlevel 1 (
   echo ERROR: Git commit failed or no changes. Check git status.
   pause
@@ -41,12 +41,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-git tag -a v6.0.0 -m "Depths 3D v6.0.0 - The Bestiary Expansion"
-git push origin v6.0.0
+git tag -a v6.1.0 -m "Depths 3D v6.1.0 - Ashen Cloister"
+git push origin v6.1.0
 if errorlevel 1 (
   echo ERROR: Tag push failed. Check GitHub permissions.
   pause
   exit /b 1
 )
-echo Code and tag pushed. Publish a GitHub Release from tag v6.0.0.
+echo Code and tag pushed. Publish a GitHub Release from tag v6.1.0.
 pause

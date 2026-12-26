@@ -1,21 +1,9 @@
-# DEPTHS 3D v6.0.0 — The Bestiary Expansion
+# Depths 3D v6.1.0 — Ashen Cloister
 
-**Release date:** 7 November 2026  
-**Repository:** https://github.com/RichWOkello/depths-3d  
-**Play:** https://richwokello.github.io/depths-3d/  
-**Author:** Richard Okello
+- Each floor entrance now has a stone arch, glowing floor engraving, animated braziers and embers. Lighting, fog, flashlight and wall textures have been adjusted.
+- Weapon impacts now scatter sparks, smoke and fragments. Jolt Physics simulates nearby fragments within a quality and body-count limit.
+- Recast Navigation builds a navigation mesh for enemy routing. The grid pathfinder remains available when WebAssembly is unavailable.
+- FastNoise Lite generates surface weathering. meshoptimizer reorders indices on cached bestiary meshes while preserving skinning.
+- The first-person weapon rig sits closer to the player, and startup frame timing and depth handling have been corrected.
 
-This version consolidates the complete set of game changes developed through November 7 into one unified release. It includes redesigned dungeon/portal effects, combat and progression improvements, interface and audio refinements, and a procedural six-species horror bestiary. The latest approved Necromancer and the more detailed Flesh Brute, Crypt Crawler, Flesh Imp, Gaunt Hooded Wraith and Winged Gargoyle are included.
-
-### Highlights
-- Themed portals and richer dungeon environments.
-- Eight existing weapons; enhanced handling and combat features.
-- Perks, armour, relic bonuses, save compatibility and Soul Forge steps.
-- Redesigned monster silhouettes, facial anatomy, materials and monster-specific animation.
-- Browser, Colab and interactive creature-comparison viewer from one source of truth.
-
-### Quality notes
-Automated syntax and simulation checks are distinct from true GPU/WebGL validation. Visual reference likeness, skeletal sophistication, sustained 60 FPS and real Colab playback have not been certified. Procedural models remain approximations. See `TEST_REPORT.md`.
-
-### Upgrade
-Preserve the existing Git repo and history, extract the ZIP into your local `depths-3d` folder, replace matching files, commit, push `main`, then create tag `v6.0.0`. Instructions: `UPDATE_LOCAL_REPO.md`.
+The release preserves the existing save format. See [engine notes](ENGINE_NOTES.md) for dependencies and verification coverage.
